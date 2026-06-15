@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Placory — Every place has a past</title>
+<meta name="description" content="Stand anywhere and uncover the history beneath your feet. Point, scan, explore — the past of any place in the world, in your pocket.">
+<meta name="theme-color" content="#EF9B0C">
+
+<!-- Open Graph / share preview (placeholder image slot) -->
+<meta property="og:title" content="Placory — Every place has a past">
+<meta property="og:description" content="Stand anywhere and uncover the history beneath your feet.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://placory.app">
+<!-- TODO: og:image — 1200×630 share card, drop in when ready -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  /* ============================================================
+     PLACORY — landing page
+     Tokens inherited verbatim from the app (index.html :root).
+     Amber is the brand, not an accent. Parchment is the canvas.
+     The era trio (gold/rust/slate) is the historical colour story.
+     ============================================================ */
+  :root {
+    --amber: #EF9B0C;
+    --amber-deep: #d4870a;
+    --ink: #1a1208;
+    --parchment: #f7f3ec;
+    --parchment-dark: #ede7db;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --rust: #8b3a2a;
+    --slate: #3d4a5c;
+    --mist: #8c9aaa;
+    --card-bg: #ffffff;
+    --shadow: rgba(15,14,12,0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --maxw: 1080px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--parchment);
+    color: var(--ink);
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Diagonal pinstripe — the app's amber-block texture, reused */
+  .pinstripe {
+    background-image: repeating-linear-gradient(-45deg,
+      transparent, transparent 18px,
+      rgba(0,0,0,0.04) 18px, rgba(0,0,0,0.04) 19px);
+  }
+
+  .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+
+  /* serif wordmark with the signature italic c */
+  .wordmark { font-family: 'Playfair Display', serif; font-weight: 600; letter-spacing: -0.02em; }
+  .wordmark em { font-style: italic; }
+
+  h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1.12; }
+
+  .eyebrow {
+    font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase;
+    font-weight: 500; color: var(--gold);
+  }
+
+  /* ── NAV ──────────────────────────────────────────────── */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(247,243,236,0.82);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(15,14,12,0.06);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .nav .wordmark { font-size: 26px; color: var(--ink); }
+  .nav .wordmark em { color: var(--amber); }
+  .nav-cta {
+    background: var(--ink); color: var(--parchment);
+    border: none; border-radius: 30px; padding: 10px 20px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: transform 0.12s, background 0.15s;
+    text-decoration: none; display: inline-block;
+  }
+  .nav-cta:active { transform: scale(0.97); }
+
+  /* ── HERO ─────────────────────────────────────────────── */
+  .hero {
+    background: var(--amber);
+    color: var(--ink);
+    position: relative; overflow: hidden;
+    padding: 64px 0 88px;
+  }
+  .hero .pinstripe-layer { position: absolute; inset: 0; pointer-events: none; }
+  .hero-inner { position: relative; z-index: 2; text-align: center; }
+
+  .hero-tagline {
+    font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    color: rgba(26,18,8,0.55); font-weight: 500; margin-bottom: 28px;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 9vw, 82px);
+    line-height: 1.02; color: var(--ink);
+    max-width: 12ch; margin: 0 auto;
+  }
+  .hero h1 em { font-style: italic; color: #fff; }
+
+  /* ── INTERACTIVE PIN STAGE ───────────────────────────── */
+  .stage {
+    position: relative;
+    width: 100%; max-width: 380px;
+    height: 380px;
+    margin: 40px auto 8px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  .stage-orbit { position: absolute; inset: 0; pointer-events: none; }
+
+  /* orbiting history shards — abstract whirl */
+  .shard {
+    position: absolute; top: 50%; left: 50%;
+    transform-origin: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 12px; font-weight: 500;
+    padding: 5px 11px; border-radius: 20px;
+    white-space: nowrap;
+    background: var(--card-bg);
+    box-shadow: 0 4px 14px rgba(15,14,12,0.14);
+    opacity: 0; 
+    will-change: transform, opacity;
+  }
+  .shard.c-gold  { color: var(--gold);  border: 1px solid rgba(184,134,11,0.3); }
+  .shard.c-rust  { color: var(--rust);  border: 1px solid rgba(139,58,42,0.3); }
+  .shard.c-slate { color: var(--slate); border: 1px solid rgba(61,74,92,0.3); }
+
+  /* image-tile variant (IMAGE_MODE) — small rounded heritage photos */
+  .shard.shard-img {
+    padding: 0; border-radius: 12px; overflow: hidden;
+    width: 76px; height: 76px;
+    border: 2px solid #fff;
+    box-shadow: 0 6px 18px rgba(15,14,12,0.22);
+  }
+  .shard.shard-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* the pin — lifted straight from the app, pulsing */
+  .pin-wrap {
+    position: relative; z-index: 5;
+    display: flex; flex-direction: column; align-items: center;
+    cursor: pointer; user-select: none;
+    animation: pin-pulse 2.4s ease-in-out infinite;
+  }
+  .pin-wrap.spent { animation: none; }
+  @keyframes pin-pulse {
+    0%,100% { transform: scale(1); }
+    50%     { transform: scale(1.07); }
+  }
+  .pin-wrap:active { transform: scale(0.94); }
+  .pin-svg { width: 132px; height: 162px; filter: drop-shadow(0 10px 26px rgba(26,18,8,0.32)); }
+  .pin-shadow {
+    width: 72px; height: 14px; margin-top: -6px;
+    background: radial-gradient(ellipse, rgba(26,18,8,0.28) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: shadow-pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes shadow-pulse {
+    0%,100% { transform: scaleX(1); opacity: 0.8; }
+    50%     { transform: scaleX(1.12); opacity: 0.5; }
+  }
+
+  /* ripple emitted on tap */
+  .ripple {
+    position: absolute; top: 50%; left: 50%;
+    width: 80px; height: 80px; margin: -40px 0 0 -40px;
+    border: 2px solid rgba(26,18,8,0.4); border-radius: 50%;
+    transform: scale(0); opacity: 0; pointer-events: none;
+  }
+  .ripple.go { animation: ripple-out 1.1s ease-out forwards; }
+  @keyframes ripple-out {
+    0%   { transform: scale(0.2); opacity: 0.7; }
+    100% { transform: scale(3.6); opacity: 0; }
+  }
+
+  .stage-prompt {
+    position: absolute; bottom: -6px; left: 0; right: 0;
+    text-align: center; z-index: 6;
+    font-size: 13px; color: rgba(26,18,8,0.62);
+    letter-spacing: 0.3px;
+    transition: opacity 0.5s;
+  }
+  .stage-prompt.scanning strong { animation: scan-flicker 1.4s ease-in-out infinite; }
+  @keyframes scan-flicker { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .stage-prompt strong {
+    display: block; font-family: 'Playfair Display', serif;
+    font-size: 19px; font-weight: 600; color: var(--ink);
+    margin-bottom: 2px; letter-spacing: 0;
+  }
+
+  /* ── TIMELINE REVEAL (below the fold of the hero) ─────── */
+  .reveal {
+    background: var(--parchment);
+    padding: 0 0 72px;
+    position: relative;
+  }
+  .reveal-head {
+    text-align: center; padding: 56px 0 8px;
+    max-width: 560px; margin: 0 auto;
+    opacity: 0; transform: translateY(16px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal-head.in { opacity: 1; transform: none; }
+  .reveal-head h2 { font-size: clamp(28px, 5vw, 40px); margin: 12px 0; }
+  .reveal-head p { color: #5b5345; font-size: 16px; max-width: 44ch; margin: 0 auto; }
+
+  /* honest label: this is illustrative, not a real scan */
+  .taste-label {
+    max-width: 560px; margin: 28px auto -4px;
+    text-align: center;
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    font-weight: 500; color: var(--mist);
+    opacity: 0; transform: translateY(8px);
+    transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
+  }
+  .taste-label::before, .taste-label::after {
+    content: ''; display: inline-block; width: 18px; height: 1px;
+    background: var(--mist); vertical-align: middle; margin: 0 9px; opacity: 0.5;
+  }
+  .reveal-head.in ~ .taste-label { opacity: 0.85; transform: none; }
+
+  /* the timeline — mirrors the app's tl-card / spine / era colour */
+  .timeline { max-width: 560px; margin: 32px auto 0; }
+  .tl-item {
+    display: flex; gap: 0;
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+  .tl-item.in { opacity: 1; transform: none; }
+  .tl-spine { width: 40px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+  .tl-node {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 2px solid var(--mist); background: var(--parchment);
+    margin-top: 22px; flex-shrink: 0;
+  }
+  .tl-node.c-gold { border-color: var(--gold); }
+  .tl-node.c-rust { border-color: var(--rust); }
+  .tl-node.c-slate { border-color: var(--slate); }
+  .tl-connector { width: 1px; flex: 1; background: var(--parchment-dark); margin-top: 4px; }
+  .tl-card {
+    flex: 1; background: var(--card-bg);
+    border: 1px solid rgba(15,14,12,0.07); border-radius: var(--radius);
+    padding: 16px 18px; margin: 10px 0;
+    box-shadow: 0 1px 10px var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .tl-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--mist);
+  }
+  .tl-card.c-gold::before { background: var(--gold); }
+  .tl-card.c-rust::before { background: var(--rust); }
+  .tl-card.c-slate::before { background: var(--slate); }
+  .tl-era {
+    font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase;
+    font-weight: 600; margin-bottom: 5px;
+  }
+  .tl-era.c-gold { color: var(--gold); }
+  .tl-era.c-rust { color: var(--rust); }
+  .tl-era.c-slate { color: var(--slate); }
+  .tl-card h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; line-height: 1.3; }
+  .tl-card p { font-size: 13px; color: var(--mist); line-height: 1.55; }
+  .tl-dist {
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-top: 10px; font-size: 11px; color: rgba(26,18,8,0.45);
+  }
+  .tl-dist::before { content: '◉'; color: var(--amber); font-size: 9px; }
+
+  /* CTA card — the deliberate break. Amber, tappable, unmistakably an action. */
+  .tl-node.c-cta { border-color: var(--amber); background: var(--amber); }
+  .tl-era.c-cta { color: var(--ink); opacity: 0.7; }
+  a.tl-card-cta {
+    display: block; text-decoration: none; color: var(--ink);
+    background: var(--amber);
+    border: 1px solid var(--amber-deep);
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  a.tl-card-cta::before { background: var(--ink) !important; }
+  a.tl-card-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(184,134,11,0.28); }
+  a.tl-card-cta:active { transform: scale(0.99); }
+  a.tl-card-cta h3 { color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  a.tl-card-cta .cta-arrow { transition: transform 0.18s ease; display: inline-block; }
+  a.tl-card-cta:hover .cta-arrow { transform: translateX(4px); }
+  a.tl-card-cta p { color: rgba(26,18,8,0.72); }
+  .tl-dist-cta { color: rgba(26,18,8,0.6) !important; font-weight: 600; }
+  .tl-dist-cta::before { content: '→' !important; color: var(--ink) !important; }
+
+  /* ── SECTION SHELL ────────────────────────────────────── */
+  .section { padding: 80px 0; }
+  .section-head { text-align: center; max-width: 600px; margin: 0 auto 48px; }
+  .section-head h2 { font-size: clamp(28px, 5vw, 42px); margin: 14px 0; }
+  .section-head p { color: #5b5345; font-size: 17px; }
+
+  /* ── HOW IT WORKS — point · scan · explore ────────────── */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .step { text-align: center; }
+  .step-num {
+    font-family: 'Playfair Display', serif; font-style: italic;
+    font-size: 15px; color: var(--gold); margin-bottom: 14px;
+  }
+  .step-icon {
+    width: 64px; height: 64px; margin: 0 auto 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-icon svg { width: 100%; height: 100%; }
+  .step h3 { font-size: 21px; margin-bottom: 8px; }
+  .step p { font-size: 14px; color: #5b5345; max-width: 28ch; margin: 0 auto; }
+
+  /* ── WONDER / SCALE ───────────────────────────────────── */
+  .wonder {
+    background: var(--ink); color: var(--parchment);
+    position: relative; overflow: hidden;
+    text-align: center;
+  }
+  .wonder .pinstripe-layer {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(-45deg,
+      transparent, transparent 18px,
+      rgba(255,255,255,0.02) 18px, rgba(255,255,255,0.02) 19px);
+  }
+  .wonder .inner { position: relative; z-index: 2; }
+  .wonder h2 { color: var(--parchment); font-size: clamp(30px, 6vw, 52px); max-width: 16ch; margin: 0 auto 20px; }
+  .wonder h2 em { font-style: italic; color: var(--amber); }
+  .bignum {
+    font-family: 'Playfair Display', serif; font-weight: 700;
+    font-size: clamp(56px, 14vw, 120px); line-height: 1;
+    color: var(--amber); letter-spacing: -0.03em;
+  }
+  .bignum-label {
+    font-size: 13px; letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(247,243,236,0.55); margin-top: 10px;
+  }
+  .wonder p.lede {
+    max-width: 50ch; margin: 28px auto 0;
+    color: rgba(247,243,236,0.78); font-size: 17px;
+  }
+
+  /* ── TRIAL / REASSURANCE ──────────────────────────────── */
+  .trial { text-align: center; }
+  .trial-card {
+    max-width: 540px; margin: 0 auto;
+    background: var(--card-bg);
+    border: 1.5px solid rgba(239,155,12,0.35);
+    border-radius: var(--radius);
+    padding: 44px 32px;
+    box-shadow: 0 8px 30px rgba(184,134,11,0.10);
+  }
+  .trial-star { font-size: 30px; margin-bottom: 14px; }
+  .trial-card h2 { font-size: 30px; margin-bottom: 12px; }
+  .trial-card p { color: #5b5345; font-size: 16px; max-width: 38ch; margin: 0 auto 8px; }
+  .trial-points { list-style: none; margin: 24px 0 4px; display: inline-block; text-align: left; }
+  .trial-points li { display: flex; align-items: center; gap: 10px; font-size: 15px; margin: 10px 0; }
+  .check {
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(26,158,92,0.15); color: #1a9e5c;
+    display: flex; align-items: center; justify-content: center; font-size: 11px;
+  }
+
+  /* ── INSTALL CTA ──────────────────────────────────────── */
+  .install { text-align: center; padding-bottom: 96px; }
+  .install h2 { font-size: clamp(30px, 6vw, 46px); max-width: 14ch; margin: 0 auto 16px; }
+  .install h2 em { font-style: italic; color: var(--amber); }
+  .install > .wrap > p { color: #5b5345; font-size: 17px; max-width: 42ch; margin: 0 auto 32px; }
+  .btn-primary {
+    background: var(--ink); color: var(--parchment);
+    border: none; border-radius: 32px;
+    padding: 17px 38px; font-family: 'DM Sans', sans-serif;
+    font-size: 17px; font-weight: 600; cursor: pointer;
+    transition: transform 0.12s; text-decoration: none; display: inline-block;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .install-note { margin-top: 18px; font-size: 13px; color: var(--mist); }
+
+  /* device-aware install steps */
+  .install-steps {
+    max-width: 460px; margin: 36px auto 0;
+    background: var(--parchment-dark);
+    border-radius: var(--radius); padding: 24px 26px;
+    text-align: left; display: none;
+  }
+  .install-steps.show { display: block; }
+  .install-steps h4 { font-family: 'DM Sans', sans-serif; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+  .install-steps ol { margin-left: 18px; }
+  .install-steps li { font-size: 15px; margin: 9px 0; color: var(--ink); }
+  .install-steps .glyph { font-weight: 600; color: var(--amber-deep); }
+
+  /* ── FOOTER ───────────────────────────────────────────── */
+  .footer {
+    background: var(--parchment-dark);
+    padding: 48px 0 40px;
+    border-top: 1px solid rgba(15,14,12,0.06);
+  }
+  .footer-inner { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+  .footer .wordmark { font-size: 24px; color: var(--ink); }
+  .footer .wordmark em { color: var(--amber); }
+  .footer-tag { font-size: 13px; color: var(--mist); margin-top: 2px; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 18px 24px; }
+  .footer-links a { font-size: 13px; color: #5b5345; text-decoration: none; transition: color 0.15s; }
+  .footer-links a:hover { color: var(--ink); }
+  .footer-attr {
+    margin-top: 28px; padding-top: 22px;
+    border-top: 1px solid rgba(15,14,12,0.08);
+    font-size: 11px; color: var(--mist); line-height: 1.7; max-width: 76ch;
+  }
+  /* TODO marker styling — visible only to you, strip before launch */
+  .todo { outline: 1px dashed rgba(139,58,42,0.4); }
+
+  /* ── RESPONSIVE ───────────────────────────────────────── */
+  @media (max-width: 640px) {
+    .steps { grid-template-columns: 1fr; gap: 40px; }
+    .section { padding: 64px 0; }
+    .hero { padding: 44px 0 64px; }
+    .nav .wordmark { font-size: 23px; }
+    .footer-inner { flex-direction: column; align-items: flex-start; }
+  }
+
+  /* keyboard focus — quality floor */
+  a:focus-visible, button:focus-visible, .pin-wrap:focus-visible {
+    outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px;
+  }
+
+  /* respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .pin-wrap, .pin-shadow { animation: none !important; }
+    * { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── NAV ─────────────────────────────────────────────── -->
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <div class="wordmark">Pla<em>c</em>ory</div>
+    <a class="nav-cta" href="#install">Get the app</a>
+  </div>
+</nav>
+
+<!-- ── HERO ────────────────────────────────────────────── -->
+<header class="hero">
+  <div class="pinstripe-layer pinstripe"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-tagline">Every place has a past</div>
+    <h1>What happened <em>here?</em></h1>
+
+    <!-- interactive pin stage -->
+    <div class="stage" id="stage">
+      <div class="stage-orbit" id="orbit"></div>
+      <div class="ripple" id="ripple"></div>
+
+      <div class="pin-wrap" id="pin" role="button" tabindex="0"
+           aria-label="Tap to reveal the history around you">
+        <svg class="pin-svg" viewBox="0 0 130 160" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 65 5 C 35 5 12 28 12 58 C 12 82 30 102 65 148 C 100 102 118 82 118 58 C 118 28 95 5 65 5 Z" fill="#1a1208"/>
+          <circle cx="65" cy="55" r="22" fill="#f7f3ec"/>
+        </svg>
+        <div class="pin-shadow"></div>
+      </div>
+
+      <div class="stage-prompt" id="prompt">
+        <strong id="promptStrong">Tap the pin</strong>
+        <span id="promptSub">See what's been here all along</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── TIMELINE REVEAL ─────────────────────────────────── -->
+<section class="reveal" id="reveal">
+  <div class="wrap">
+    <div class="reveal-head" id="revealHead">
+      <div class="eyebrow">A single spot · centuries deep</div>
+      <h2>The ground you're standing on is full of stories.</h2>
+      <p>Tap the pin and the centuries arrange themselves around you — newest to oldest, layer beneath layer.</p>
+    </div>
+
+    <div class="taste-label" id="tasteLabel">A taste of what a scan reveals</div>
+    <div class="timeline" id="timeline"><!-- cards injected on reveal --></div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ────────────────────────────────────── -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">How it works</div>
+      <h2>Point. Scan. Explore.</h2>
+      <p>No searching, no typing. Placory reads the history of wherever you happen to be standing.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">i</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="M32 6C22 6 14 14 14 24c0 12 18 34 18 34s18-22 18-34C50 14 42 6 32 6z" stroke="#EF9B0C" stroke-width="3"/>
+            <circle cx="32" cy="24" r="7" fill="#EF9B0C"/>
+          </svg>
+        </div>
+        <h3>Point</h3>
+        <p>You're already where you need to be. Placory uses your spot, nothing more.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">ii</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="12" stroke="#EF9B0C" stroke-width="3"/>
+            <circle cx="32" cy="32" r="22" stroke="#b8860b" stroke-width="2" opacity="0.5"/>
+            <circle cx="32" cy="32" r="3" fill="#EF9B0C"/>
+          </svg>
+        </div>
+        <h3>Scan</h3>
+        <p>One tap pulls together everything history knows about this place.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">iii</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="14" y="12" width="36" height="40" rx="4" stroke="#EF9B0C" stroke-width="3"/>
+            <line x1="22" y1="24" x2="42" y2="24" stroke="#b8860b" stroke-width="2.5"/>
+            <line x1="22" y1="32" x2="42" y2="32" stroke="#8b3a2a" stroke-width="2.5"/>
+            <line x1="22" y1="40" x2="34" y2="40" stroke="#3d4a5c" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <h3>Explore</h3>
+        <p>A timeline of real people, buildings and events — each one a story to fall into.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── WONDER / SCALE ──────────────────────────────────── -->
+<section class="section wonder">
+  <div class="pinstripe-layer"></div>
+  <div class="wrap inner">
+    <h2>History isn't in museums. It's <em>everywhere you stand.</em></h2>
+    <div class="bignum" id="bignum">12,000,000+</div>
+    <div class="bignum-label">places already waiting to be found</div>
+    <p class="lede">Drawn from the world's great heritage records and growing with every country we add. Wherever you go, the past is already there — Placory just helps you see it.</p>
+  </div>
+</section>
+
+<!-- ── TRIAL / REASSURANCE ─────────────────────────────── -->
+<section class="section trial">
+  <div class="wrap">
+    <div class="trial-card">
+      <div class="trial-star">⭐</div>
+      <h2>Try everything, free.</h2>
+      <p>Seven days of full Placory+ — every story near you, unlocked.</p>
+      <ul class="trial-points">
+        <li><span class="check">✓</span> No card. No payment. Nothing to cancel.</li>
+        <li><span class="check">✓</span> Just an email to begin.</li>
+        <li><span class="check">✓</span> Stay free forever after, or keep Placory+ for €1.99/month.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ── INSTALL ─────────────────────────────────────────── -->
+<section class="section install" id="install">
+  <div class="wrap">
+    <div class="eyebrow">Get Placory</div>
+    <h2>It lives on your <em>phone</em>, not in a store.</h2>
+    <p>Placory installs straight to your home screen in seconds — no app store, no download wait, no clutter. Open it and you're standing in history.</p>
+
+    <a class="btn-primary" href="#" id="installBtn">Add Placory to my phone</a>
+    <div class="install-note" id="installNote">Best on the phone you carry — Placory needs to know where you're standing.</div>
+
+    <div class="install-steps" id="installSteps">
+      <h4 id="installStepsTitle">To install</h4>
+      <ol id="installStepsList"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ──────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-inner">
+      <div>
+        <div class="wordmark">Pla<em>c</em>ory</div>
+        <div class="footer-tag">Every place has a past</div>
+      </div>
+      <!-- TODO: replace # with real Iubenda / policy URLs at W7 -->
+      <div class="footer-links">
+        <a href="#" class="todo">Privacy</a>
+        <a href="#" class="todo">Terms</a>
+        <a href="#" class="todo">Cookies</a>
+        <a href="#" class="todo">Contact</a>
+      </div>
+    </div>
+
+    <!-- TODO (W7): confirm exact attribution wording + licence links -->
+    <div class="footer-attr todo">
+      History drawn from open and public heritage records, including Wikidata,
+      Wikipedia, OpenStreetMap, and national heritage registers across the
+      countries we cover. Every result credits its source in the app.
+      © <span id="year"></span> Placory.
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   Interactive hero: tap the pin → ripple + abstract whirl of
+   era-coloured history shards → the timeline below unspools.
+   All motion is CSS-driven; JS only schedules it. No assets.
+   ============================================================ */
+
+/* TEMPORARY DIAGNOSTIC — remove before launch.
+   If the script throws on a device, show the message on screen so it can be
+   read directly (iOS gives us no console). Harmless if nothing throws. */
+window.addEventListener('error', function (ev) {
+  var bar = document.getElementById('diag') || (function () {
+    var d = document.createElement('div');
+    d.id = 'diag';
+    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#8b3a2a;color:#fff;font:12px/1.4 monospace;padding:10px 14px;white-space:pre-wrap;';
+    document.body.appendChild(d);
+    return d;
+  })();
+  bar.textContent = 'JS error: ' + (ev.message || ev.error) + '  @' + (ev.lineno || '?') + ':' + (ev.colno || '?');
+});
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Sample discoveries — deliberately a mix of universal + one quiet,
+   modest personal note (Graham Greene kept low-key; many won't know
+   the name, so the card leans on the *feeling*, not the fame). */
+const DISCOVERIES = [
+  { era: 'slate', label: 'Modern',     title: 'A novelist rests nearby',
+    body: "A celebrated 20th-century writer is buried in a small churchyard just up the lane — the kind of thing you walk past for years without knowing.",
+    dist: '210 m away' },
+  { era: 'rust',  label: '19th century', title: 'The old station house',
+    body: "Built when the railway first reached the valley, it carried passengers for a hundred years before the line closed.",
+    dist: '140 m away' },
+  { era: 'rust',  label: '18th century', title: 'A coaching inn on the road',
+    body: "Travellers changed horses here on the long route north. The arch they drove through still stands.",
+    dist: '320 m away' },
+  /* ── The deliberate break: a call to action wearing the timeline's own
+     clothes. Era 'Today' nods to action; title doubles as the CTA. ── */
+  { era: 'cta',   label: 'Today',      title: 'Get the app',
+    body: "These are examples — a taste of what a scan reveals. Stand anywhere for real and Placory shows you what's actually beneath your feet.",
+    dist: 'Your turn', isCTA: true },
+  { era: 'gold',  label: 'Medieval',   title: 'Foundations of a chapel',
+    body: "Stones from a chapel recorded in the 1300s lie beneath the green — long gone, never quite forgotten.",
+    dist: '90 m away' },
+  { era: 'gold',  label: 'Ancient',    title: 'A road beneath the road',
+    body: "A route first laid in Roman times runs, more or less, exactly where the modern street does today.",
+    dist: '60 m away' },
+];
+
+/* Abstract shard contents — dates + fragments, era-tinted.
+   More of them now, for a fuller swirl. When real photos arrive, each of
+   these becomes an <img> tile instead (see buildShards: IMAGE_MODE). */
+const SHARDS = [
+  { t: '1342', c: 'c-gold' }, { t: 'a chapel', c: 'c-gold' },
+  { t: '1789', c: 'c-rust' }, { t: 'the inn', c: 'c-rust' },
+  { t: '1851', c: 'c-rust' }, { t: 'the railway', c: 'c-slate' },
+  { t: '1904', c: 'c-slate' }, { t: 'a writer', c: 'c-slate' },
+  { t: 'Roman', c: 'c-gold' }, { t: '1066', c: 'c-gold' },
+  { t: '1572', c: 'c-rust' }, { t: 'a mill', c: 'c-gold' },
+  { t: '1923', c: 'c-slate' }, { t: 'the bridge', c: 'c-rust' },
+  { t: '1480', c: 'c-gold' }, { t: 'a battle', c: 'c-rust' },
+  { t: '1837', c: 'c-slate' }, { t: 'the abbey', c: 'c-gold' },
+];
+
+/* When you have photos: set IMAGE_MODE = true and name them h1.webp … hN.webp
+   in the same folder. Each shard becomes an image tile in the swirl. */
+const IMAGE_MODE = false;
+const IMAGE_COUNT = 14;
+
+const pin = document.getElementById('pin');
+const orbit = document.getElementById('orbit');
+const ripple = document.getElementById('ripple');
+const prompt = document.getElementById('prompt');
+const timeline = document.getElementById('timeline');
+const revealHead = document.getElementById('revealHead');
+
+let fired = false;
+
+function buildShards() {
+  const R = 138; // base orbit radius
+  SHARDS.forEach((s, i) => {
+    const el = document.createElement('div');
+    if (IMAGE_MODE) {
+      el.className = 'shard shard-img';
+      const img = document.createElement('img');
+      img.src = 'h' + ((i % IMAGE_COUNT) + 1) + '.webp';
+      img.alt = '';
+      img.loading = 'eager';
+      el.appendChild(img);
+    } else {
+      el.className = 'shard ' + s.c;
+      el.textContent = s.t;
+    }
+    orbit.appendChild(el);
+    // evenly spread around the circle, with slight radius variation in rings
+    el._angle = (i / SHARDS.length) * Math.PI * 2;
+    el._r = R + (i % 3) * 22;
+    el._i = i;
+  });
+}
+
+/* ── Three-act whirl ───────────────────────────────────────
+   Act 1  GATHER  (~1.6s): shards rise from the pin one by one and
+                  settle into orbit — the cloud builds.
+   Act 2  SWIRL   (~2.6s): the whole cloud rotates around the pin,
+                  the held, mesmerising beat.
+   Act 3  CONVERGE(~1.2s): everything spirals inward into the pin.
+   Total ≈ 5.4s of animation, then the timeline takes over.
+   Driven by requestAnimationFrame so the rotation is genuinely
+   continuous rather than a single fly-out transition.
+   ──────────────────────────────────────────────────────── */
+const WHIRL = { gather: 1600, swirl: 2600, converge: 1200 };
+const WHIRL_TOTAL = WHIRL.gather + WHIRL.swirl + WHIRL.converge;
+
+function whirl() {
+  const shards = Array.from(orbit.querySelectorAll('.shard'));
+  const n = shards.length;
+  const start = performance.now();
+  const spin = Math.PI * 1.4; // how far the cloud rotates during the swirl
+
+  function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+  function easeInCubic(t){ return t * t * t; }
+
+  function frame(now) {
+    const t = now - start;
+
+    shards.forEach((el, i) => {
+      const baseA = el._angle;
+      const r = el._r;
+      // per-shard gather offset so they arrive in sequence
+      const gatherDelay = (i / n) * WHIRL.gather * 0.6;
+
+      let radius, angle, opacity, scale;
+
+      if (t < WHIRL.gather) {
+        // ACT 1 — rise into orbit
+        const local = Math.min(Math.max((t - gatherDelay) / (WHIRL.gather - gatherDelay), 0), 1);
+        const e = easeOutCubic(local);
+        radius = r * e;
+        angle = baseA + e * 0.6;            // a little curl on the way out
+        opacity = local;
+        scale = 0.5 + 0.5 * e;
+      } else if (t < WHIRL.gather + WHIRL.swirl) {
+        // ACT 2 — sustained rotation of the whole cloud
+        const local = (t - WHIRL.gather) / WHIRL.swirl;
+        radius = r + Math.sin(local * Math.PI) * 10; // gentle breathing
+        angle = baseA + 0.6 + spin * local;
+        opacity = 1;
+        scale = 1;
+      } else {
+        // ACT 3 — spiral inward into the pin
+        const local = Math.min((t - WHIRL.gather - WHIRL.swirl) / WHIRL.converge, 1);
+        const e = easeInCubic(local);
+        radius = r * (1 - e);
+        angle = baseA + 0.6 + spin + e * 1.2; // tighten the spiral
+        opacity = 1 - e;
+        scale = 1 - 0.5 * e;
+      }
+
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      el.style.opacity = opacity;
+      el.style.transform =
+        `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale})`;
+    });
+
+    if (t < WHIRL_TOTAL) {
+      requestAnimationFrame(frame);
+    } else {
+      shards.forEach(el => { el.style.opacity = 0; });
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function buildTimeline() {
+  timeline.innerHTML = '';
+  DISCOVERIES.forEach((d, i) => {
+    const item = document.createElement('div');
+    item.className = 'tl-item';
+    const isLast = i === DISCOVERIES.length - 1;
+    if (d.isCTA) {
+      item.innerHTML = `
+        <div class="tl-spine">
+          <div class="tl-node c-cta"></div>
+          ${isLast ? '' : '<div class="tl-connector"></div>'}
+        </div>
+        <a class="tl-card tl-card-cta" href="#install">
+          <div class="tl-era c-cta">${d.label}</div>
+          <h3>${d.title} <span class="cta-arrow">→</span></h3>
+          <p>${d.body}</p>
+          <div class="tl-dist tl-dist-cta">${d.dist}</div>
+        </a>`;
+    } else {
+      item.innerHTML = `
+        <div class="tl-spine">
+          <div class="tl-node c-${d.era}"></div>
+          ${isLast ? '' : '<div class="tl-connector"></div>'}
+        </div>
+        <div class="tl-card c-${d.era}">
+          <div class="tl-era c-${d.era}">${d.label}</div>
+          <h3>${d.title}</h3>
+          <p>${d.body}</p>
+          <div class="tl-dist">${d.dist}</div>
+        </div>`;
+    }
+    timeline.appendChild(item);
+    // staggered entrance
+    setTimeout(() => item.classList.add('in'), 250 + i * 160);
+  });
+}
+
+/* Build the timeline at most once, however it's triggered (tap or scroll). */
+let timelineBuilt = false;
+function revealTimeline() {
+  if (timelineBuilt) return;
+  timelineBuilt = true;
+  revealHead.classList.add('in');
+  buildTimeline();
+}
+
+/* The pin tap is the PRIMARY moment — it must always work, and must never
+   be pre-empted by the scroll fallback. It plays the whirl, then reveals
+   the timeline and scrolls to it. */
+function fire() {
+  if (fired) return;
+  fired = true;
+
+  // ripple
+  ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
+
+  // stop the pulse
+  pin.classList.add('spent');
+
+  if (reduceMotion) {
+    // No animation: go straight to the reveal.
+    prompt.style.opacity = '0';
+    setTimeout(() => {
+      revealTimeline();
+      document.getElementById('reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return;
+  }
+
+  // Narrate the moment so the 5s never feels like dead air.
+  const promptStrong = document.getElementById('promptStrong');
+  const promptSub = document.getElementById('promptSub');
+  prompt.classList.add('scanning');
+  if (promptStrong) promptStrong.textContent = 'Scanning…';
+  if (promptSub) promptSub.textContent = 'gathering the centuries around you';
+
+  whirl();
+
+  // As the cloud converges, fade the prompt out.
+  setTimeout(() => { prompt.style.opacity = '0'; }, WHIRL.gather + WHIRL.swirl + 200);
+
+  // Hand off to the timeline once the whirl has fully resolved.
+  setTimeout(() => {
+    revealTimeline();
+    document.getElementById('reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, WHIRL_TOTAL + 150);
+}
+
+/* iOS Safari does not reliably synthesize `click` on a bare <div>, even with
+   role="button". We bind the real input events. We use pointerup where
+   supported (covers mouse + touch + pen) and fall back to touchend/click.
+   A small move-guard stops a scroll-drag that happens to start on the pin
+   from being read as a tap. */
+let touchStartY = null;
+function armTap(el, handler) {
+  if (window.PointerEvent) {
+    el.addEventListener('pointerdown', (e) => { touchStartY = e.clientY; });
+    el.addEventListener('pointerup', (e) => {
+      if (touchStartY !== null && Math.abs(e.clientY - touchStartY) > 14) return; // it was a scroll
+      handler();
+    });
+  } else {
+    // Older iOS: touch events
+    el.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      const y = (e.changedTouches[0] || {}).clientY;
+      if (touchStartY !== null && y != null && Math.abs(y - touchStartY) > 14) return;
+      e.preventDefault();   // stop the synthesized click that would double-fire
+      handler();
+    });
+    el.addEventListener('click', handler); // desktop / non-touch
+  }
+}
+
+armTap(pin, fire);
+pin.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire(); }
+});
+
+buildShards();
+
+/* Scroll fallback: if someone scrolls the timeline into view without tapping,
+   reveal it so the page is never empty. This is INDEPENDENT of the pin —
+   it only builds the cards; it does NOT set `fired`, so the pin stays live.
+   We observe a small sentinel at the TOP of the section (not the whole
+   section, which is taller than a phone screen and would never cross a high
+   threshold), with a tiny threshold so it works on every viewport.
+   A short grace delay lets a pin-tap lead the reveal on tall screens where
+   the section is already visible at load; if no tap comes, it reveals anyway. */
+let firstSeenAt = null;
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => {
+    if (!e.isIntersecting || firstSeenAt !== null) return;
+    firstSeenAt = Date.now();
+    io.disconnect();
+    // Give a pin-tap first claim on the reveal. If the user has tapped, the
+    // whirl is playing (~5s) and fire() will reveal at the right moment — so
+    // this fallback must NOT reveal early. Only reveal for non-tappers.
+    setTimeout(() => { if (!fired) revealTimeline(); }, 1200);
+  });
+}, { threshold: 0.01, rootMargin: '0px 0px -10% 0px' });
+io.observe(document.getElementById('revealHead'));
+
+/* Safety net: if the user tapped, wait out the whirl; otherwise a hard backstop. */
+setTimeout(revealTimeline, WHIRL_TOTAL + 4000);
+
+/* ── Device-aware PWA install guidance ─────────────────── */
+const ua = navigator.userAgent || '';
+const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+const isAndroid = /Android/.test(ua);
+const installBtn = document.getElementById('installBtn');
+const installSteps = document.getElementById('installSteps');
+const installStepsList = document.getElementById('installStepsList');
+const installStepsTitle = document.getElementById('installStepsTitle');
+const installNote = document.getElementById('installNote');
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+function setSteps(title, items) {
+  installStepsTitle.textContent = title;
+  installStepsList.innerHTML = items.map(s => `<li>${s}</li>`).join('');
+  installSteps.classList.add('show');
+}
+
+installBtn.addEventListener('click', async (e) => {
+  e.preventDefault();
+
+  // Android / Chrome: a real native install prompt may be available
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    return;
+  }
+
+  if (isIOS) {
+    setSteps('Install on iPhone', [
+      'Tap the <span class="glyph">Share</span> button at the bottom of Safari.',
+      'Choose <span class="glyph">Add to Home Screen</span>.',
+      'Tap <span class="glyph">Add</span> — Placory appears like any other app.'
+    ]);
+  } else if (isAndroid) {
+    setSteps('Install on Android', [
+      'Open the <span class="glyph">⋮</span> menu in Chrome.',
+      'Tap <span class="glyph">Add to Home screen</span> (or <span class="glyph">Install app</span>).',
+      'Confirm — Placory lands on your home screen.'
+    ]);
+  } else {
+    // Desktop — honest redirect of intent
+    installNote.textContent = 'Placory is built for the phone in your pocket. Open placory.app on your mobile to install it — that\'s where standing-in-history happens.';
+    setSteps('On your phone', [
+      'Open <span class="glyph">placory.app</span> in your phone\'s browser.',
+      'Use your browser\'s menu to <span class="glyph">Add to Home Screen</span>.'
+    ]);
+  }
+});
+
+document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
